@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2563eb">
+<title>ใบสั่งงาน</title>
+<style>
+  :root{
+    --bg:#f2f3f5; --card:#fff; --text:#111827; --muted:#6b7280;
+    --accent:#2563eb; --danger:#dc2626; --border:#e5e7eb;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans Thai","Sarabun",Roboto,sans-serif;
+    background:var(--bg);color:var(--text);font-size:15px;min-height:100vh;min-height:100dvh;
+  }
+  .hidden{display:none !important}
+
+  /* ---------- screens ---------- */
+  .screen{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+  .topbar{
+    display:flex;align-items:center;gap:6px;padding:10px 10px;
+    padding-top:max(10px,env(safe-area-inset-top));
+    background:var(--card);border-bottom:1px solid var(--border);
+    position:sticky;top:0;z-index:10;
+  }
+  .topbar h1,.topbar h2{font-size:17px;margin:0;flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .topbar h1{text-align:center}
+  .icon-btn{background:none;border:none;font-size:28px;line-height:1;padding:0 8px;color:var(--accent);cursor:pointer}
+  .text-btn{background:none;border:none;color:var(--accent);font-size:15px;font-weight:700;padding:8px;cursor:pointer;font-family:inherit}
+  .content{flex:1;overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch}
+
+  /* ---------- home ---------- */
+  .order-card{
+    background:var(--card);border-radius:12px;padding:14px;margin-bottom:10px;
+    display:flex;align-items:center;gap:10px;box-shadow:0 1px 3px rgba(0,0,0,.07);
+  }
+  .order-main{flex:1;min-width:0;cursor:pointer}
+  .order-name{font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .order-meta{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .order-del{
+    border:none;background:#fef2f2;color:var(--danger);border-radius:9px;
+    font-size:17px;padding:9px 11px;cursor:pointer;flex:none;
+  }
+  .empty{text-align:center;padding:60px 20px;color:var(--muted)}
+  .empty p{margin:6px 0}
+  .empty .big{font-size:42px;margin-bottom:10px}
+
+  .fab{
+    position:fixed;right:18px;bottom:max(18px,env(safe-area-inset-bottom));
+    width:58px;height:58px;border-radius:50%;background:var(--accent);color:#fff;
+    font-size:32px;line-height:56px;border:none;text-align:center;
+    box-shadow:0 5px 18px rgba(37,99,235,.45);cursor:pointer;z-index:20;
+  }
+
+  /* ---------- photo grid ---------- */
+  .photo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .photo-card{background:var(--card);border-radius:11px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+  .photo-thumb{position:relative;aspect-ratio:4/3;background:#e5e7eb}
+  .photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .seq-badge{
+    position:absolute;top:7px;left:7px;background:rgba(0,0,0,.72);color:#fff;
+    font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;
+  }
+  .photo-info{padding:8px}
+  .photo-map{font-size:11.5px;color:var(--muted);word-break:break-all;line-height:1.35;max-height:34px;overflow:hidden}
+  .photo-map a{color:var(--accent);text-decoration:none}
+  .photo-note{font-size:11.5px;color:#374151;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .photo-actions{display:flex;gap:6px;margin-top:9px}
+  .photo-actions button{
+    flex:1;font-size:12px;padding:7px;border-radius:7px;border:1px solid var(--border);
+    background:#fff;cursor:pointer;font-family:inherit;font-weight:600;color:#374151;
+  }
+  .photo-actions button.danger{color:var(--danger);border-color:#fecaca}
+
+  .bottombar{
+    display:flex;gap:10px;padding:12px;
+    padding-bottom:max(12px,env(safe-area-inset-bottom));
+    background:var(--card);border-top:1px solid var(--border);
+    position:sticky;bottom:0;
+  }
+  .btn{
+    flex:1;padding:14px;border-radius:11px;border:1px solid var(--border);
+    background:#fff;font-size:15px;font-weight:700;color:var(--text);
+    cursor:pointer;font-family:inherit;
+  }
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.small{padding:9px;font-size:13px;flex:none}
+  .btn:disabled{opacity:.5}
+
+  /* ---------- modal ---------- */
+  .modal{
+    position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;
+    align-items:center;justify-content:center;padding:18px;z-index:100;
+  }
+  .modal-card{
+    background:#fff;border-radius:16px;padding:18px;width:100%;max-width:440px;
+    max-height:85vh;max-height:85dvh;overflow-y:auto;
+  }
+  .modal-card h3{margin:0 0 4px;font-size:17px}
+  .modal-card label{display:block;font-size:12.5px;color:var(--muted);margin:14px 0 6px;font-weight:700}
+  .modal-card input{
+    width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;
+    font-size:15px;font-family:inherit;color:var(--text);
+  }
+  .modal-actions{display:flex;gap:10px;margin-top:20px}
+
+  /* ---------- print preview ---------- */
+  .print-content{background:#9ca3af;padding:16px 8px;overflow:auto}
+  #print-area{display:flex;flex-direction:column;align-items:center;gap:18px}
+
+  .page{
+    width:210mm;height:296mm;padding:12mm;background:#fff;box-sizing:border-box;
+    display:flex;flex-direction:column;overflow:hidden;position:relative;
+    box-shadow:0 3px 16px rgba(0,0,0,.3);
+  }
+  @media screen{ .page{zoom:.42} }
+  @media screen and (min-width:640px){ .page{zoom:.62} }
+  @media screen and (min-width:1000px){ .page{zoom:.85} }
+
+  .page-head{
+    display:flex;justify-content:space-between;align-items:baseline;
+    font-size:11pt;font-weight:700;padding-bottom:3mm;
+    border-bottom:.5mm solid #333;margin-bottom:4mm;flex:none;
+  }
+  .page-head .ph-right{font-weight:600;font-size:9.5pt;color:#444}
+
+  .page-grid{
+    flex:1;min-height:0;display:grid;
+    grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:5mm;
+  }
+  .item{
+    border:.3mm solid #9ca3af;border-radius:2.5mm;padding:2.5mm;
+    display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  }
+  .item.empty-item{border-style:dashed;border-color:#d1d5db}
+  .item-head{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:11pt;font-weight:700;margin-bottom:2mm;flex:none;
+  }
+  .item-head .item-date{font-size:8pt;font-weight:600;color:#6b7280}
+  .item-img{
+    flex:1;min-height:0;background:#f3f4f6;border-radius:1.5mm;
+    overflow:hidden;display:flex;align-items:center;justify-content:center;
+  }
+  .item-img img{width:100%;height:100%;object-fit:contain;display:block}
+  .item-map{
+    margin-top:2mm;font-size:7.5pt;line-height:1.3;word-break:break-all;
+    color:#1f2937;max-height:14mm;overflow:hidden;flex:none;
+  }
+  .item-map a{color:#1d4ed8;text-decoration:none}
+  .item-note{
+    margin-top:1mm;font-size:7.5pt;color:#4b5563;flex:none;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .no-photos{background:#fff;padding:40px;border-radius:12px;text-align:center;color:#6b7280}
+
+  /* ---------- PRINT ---------- */
+  @media print{
+    @page{size:A4 portrait;margin:0}
+    html,body{background:#fff;margin:0;padding:0;width:210mm}
+    .no-print,.topbar,.bottombar,.fab,.modal{display:none !important}
+    .screen:not(#screen-print){display:none !important}
+    #screen-print{display:block !important;min-height:0 !important}
+    #screen-print .content{overflow:visible;padding:0;background:#fff;display:block}
+    #print-area{display:block;gap:0}
+    .page{
+      zoom:1 !important;margin:0;box-shadow:none;
+      page-break-after:always;break-after:page;
+    }
+    .page:last-child{page-break-after:auto;break-after:auto}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ HOME ============ -->
+<section id="screen-home" class="screen">
+  <header class="topbar"><h1>📋 ใบสั่งงาน</h1></header>
+  <div class="content">
+    <div id="order-list"></div>
+    <div id="empty-home" class="empty hidden">
+      <div class="big">📋</div>
+      <p><b>ยังไม่มีใบสั่งงาน</b></p>
+      <p>กดปุ่ม + มุมขวาล่างเพื่อสร้างใบสั่งงานใหม่</p>
+    </div>
+  </div>
+  <button id="btn-new-order" class="fab" aria-label="สร้างใบสั่งงาน">+</button>
+</section>
+
+<!-- ============ ORDER ============ -->
+<section id="screen-order" class="screen hidden">
+  <header class="topbar">
+    <button class="icon-btn" id="btn-back-order">‹</button>
+    <h2 id="order-title"></h2>
+    <button class="text-btn" id="btn-preview">พิมพ์</button>
+  </header>
+  <div class="content">
+    <div id="photo-grid" class="photo-grid"></div>
+    <div id="empty-photos" class="empty hidden">
+      <div class="big">📷</div>
+      <p><b>ยังไม่มีรูป</b></p>
+      <p>กดปุ่มด้านล่างเพื่อถ่ายรูป</p>
+    </div>
+  </div>
+  <div class="bottombar">
+    <button class="btn primary" id="btn-camera">📷 ถ่ายรูป</button>
+    <button class="btn" id="btn-gallery">🖼 อัลบั้ม</button>
+  </div>
+</section>
+
+<!-- ============ PRINT PREVIEW ============ -->
+<section id="screen-print" class="screen hidden">
+  <header class="topbar no-print">
+    <button class="icon-btn" id="btn-back-print">‹</button>
+    <h2>ตัวอย่างก่อนพิมพ์</h2>
+    <button class="text-btn" id="btn-do-print">พิมพ์</button>
+  </header>
+  <div class="content print-content">
+    <div id="print-area"></div>
+  </div>
+</section>
+
+<!-- hidden inputs -->
+<input type="file" id="file-camera" accept="image/*" capture="environment" hidden>
+<input type="file" id="file-gallery" accept="image/*" multiple hidden>
+
+<!-- edit modal -->
+<div id="modal" class="modal hidden">
+  <div class="modal-card">
+    <h3>แก้ไขข้อมูลรูป</h3>
+    <label>ลิงก์ Google Maps</label>
+    <input type="url" id="input-mapurl" placeholder="https://www.google.com/maps?q=..." autocomplete="off">
+    <button class="btn small" id="btn-locate" style="margin-top:8px;width:100%">📍 ใช้ตำแหน่งปัจจุบัน</button>
+    <label>หมายเหตุ</label>
+    <input type="text" id="input-note" placeholder="ไม่บังคับ" autocomplete="off">
+    <div class="modal-actions">
+      <button class="btn" id="btn-cancel-edit">ยกเลิก</button>
+      <button class="btn primary" id="btn-save-edit">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   DATABASE
+   ========================================================= */
+const DB_NAME = 'workorders-db', DB_VER = 1;
+let db;
+
+function openDB(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      if(!d.objectStoreNames.contains('orders'))
+        d.createObjectStore('orders', { keyPath:'id' });
+      if(!d.objectStoreNames.contains('photos')){
+        const s = d.createObjectStore('photos', { keyPath:'id' });
+        s.createIndex('orderId', 'orderId', { unique:false });
+      }
+    };
+    req.onsuccess = () => { db = req.result; resolve(db); };
+    req.onerror = () => reject(req.error);
+  });
+}
+const st = (name, mode='readonly') => db.transaction(name, mode).objectStore(name);
+const wrap = req => new Promise((res, rej) => {
+  req.onsuccess = () => res(req.result);
+  req.onerror = () => rej(req.error);
+});
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+
+async function getAllOrders(){
+  const list = await wrap(st('orders').getAll());
+  return list.sort((a,b) => b.createdAt - a.createdAt);
+}
+async function createOrder(name){
+  const order = { id: uid(), name, createdAt: Date.now() };
+  await wrap(st('orders','readwrite').put(order));
+  return order;
+}
+const getOrder = id => wrap(st('orders').get(id));
+async function deleteOrder(id){
+  const photos = await getPhotos(id);
+  const tx = db.transaction(['orders','photos'],'readwrite');
+  const ps = tx.objectStore('photos');
+  photos.forEach(p => ps.delete(p.id));
+  tx.objectStore('orders').delete(id);
+  await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+}
+async function getPhotos(orderId){
+  const list = await wrap(st('photos').index('orderId').getAll(orderId));
+  return list.sort((a,b) => a.seq - b.seq);
+}
+async function addPhoto(orderId, blob, seq){
+  const photo = { id: uid(), orderId, seq, blob, mapUrl:'', note:'', createdAt: Date.now() };
+  await wrap(st('photos','readwrite').put(photo));
+  return photo;
+}
+const updatePhoto = photo => wrap(st('photos','readwrite').put(photo));
+const deletePhoto = id => wrap(st('photos','readwrite').delete(id));
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const state = {
+  currentOrderId: null,
+  currentOrder: null,
+  photos: [],
+  photoUrls: new Map(),
+  editingId: null,
+};
+
+function getPhotoUrl(photo){
+  if(!state.photoUrls.has(photo.id))
+    state.photoUrls.set(photo.id, URL.createObjectURL(photo.blob));
+  return state.photoUrls.get(photo.id);
+}
+function revokePhotoUrl(id){
+  const u = state.photoUrls.get(id);
+  if(u){ URL.revokeObjectURL(u); state.photoUrls.delete(id); }
+}
+
+/* =========================================================
+   UTILS
+   ========================================================= */
+const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const formatDate = ts => new Date(ts).toLocaleDateString('th-TH',
+  { day:'2-digit', month:'2-digit', year:'2-digit' });
+
+const formatDateTime = ts => new Date(ts).toLocaleString('th-TH',
+  { day:'2-digit', month:'short', year:'2-digit', hour:'2-digit', minute:'2-digit' });
+
+/* ---------- image compression ---------- */
+async function compressImage(file, maxDim = 1600, quality = 0.82){
+  let source, sw, sh;
+  try{
+    source = await createImageBitmap(file);
+    sw = source.width; sh = source.height;
+  }catch(e){
+    source = await loadImage(file);
+    sw = source.naturalWidth; sh = source.naturalHeight;
+  }
+  const scale = Math.min(1, maxDim / Math.max(sw, sh));
+  const w = Math.max(1, Math.round(sw * scale));
+  const h = Math.max(1, Math.round(sh * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(source, 0, 0, w, h);
+  if(source.close) source.close();
+
+  return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+}
+function loadImage(file){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('load fail')); };
+    img.src = url;
+  });
+}
+
+/* ---------- geolocation ---------- */
+function getGeo(){
+  return new Promise(resolve => {
+    if(!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      pos => resolve(pos),
+      () => resolve(null),
+      { enableHighAccuracy:true, timeout:10000, maximumAge:30000 }
+    );
+  });
+}
+const mapsUrlFromCoords = pos =>
+  `https://www.google.com/maps?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`;
+
+/* =========================================================
+   ROUTER
+   ========================================================= */
+function handleRoute(){
+  const h = (location.hash || '#/').replace(/^#/, '');
+  if(h.startsWith('/order/'))      showOrder(h.slice(7));
+  else if(h.startsWith('/print/')) showPrint(h.slice(7));
+  else                             showHome();
+}
+window.addEventListener('hashchange', handleRoute);
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('hidden', s.id !== id));
+  window.scrollTo(0, 0);
+}
+
+/* =========================================================
+   HOME
+   ========================================================= */
+async function showHome(){
+  state.currentOrderId = null;
+  state.currentOrder = null;
+  state.photos = [];
+  showScreen('screen-home');
+  await renderOrderList();
+}
+
+async function renderOrderList(){
+  const list  = document.getElementById('order-list');
+  const empty = document.getElementById('empty-home');
+  const orders = await getAllOrders();
+  list.innerHTML = '';
+
+  if(!orders.length){
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  for(const order of orders){
+    const photos = await getPhotos(order.id);
+    const card = document.createElement('div');
+    card.className = 'order-card';
+    card.innerHTML = `
+      <div class="order-main">
+        <div class="order-name">${escapeHtml(order.name)}</div>
+        <div class="order-meta">${photos.length} รูป · ${formatDateTime(order.createdAt)}</div>
+      </div>
+      <button class="order-del" title="ลบใบสั่งงาน">🗑</button>
+    `;
+    card.querySelector('.order-main').addEventListener('click', () => {
+      location.hash = `#/order/${order.id}`;
+    });
+    card.querySelector('.order-del').addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if(!confirm(`ลบใบสั่งงาน "${order.name}" และรูปทั้งหมด?`)) return;
+      await deleteOrder(order.id);
+      renderOrderList();
+    });
+    list.appendChild(card);
+  }
+}
+
+/* =========================================================
+   ORDER DETAIL
+   ========================================================= */
+async function showOrder(orderId){
+  const order = await getOrder(orderId);
+  if(!order){ location.hash = '#/'; return; }
+
+  state.currentOrderId = orderId;
+  state.currentOrder = order;
+  state.photos = await getPhotos(orderId);
+
+  document.getElementById('order-title').textContent = order.name;
+  showScreen('screen-order');
+  renderPhotos();
+}
+
+function renderPhotos(){
+  const grid  = document.getElementById('photo-grid');
+  const empty = document.getElementById('empty-photos');
+  grid.innerHTML = '';
+
+  if(!state.photos.length){
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  state.photos.forEach(photo => {
+    const card = document.createElement('div');
+    card.className = 'photo-card';
+    card.innerHTML = `
+      <div class="photo-thumb">
+        <img src="${getPhotoUrl(photo)}" alt="">
+        <span class="seq-badge">${photo.seq}</span>
+      </div>
+      <div class="photo-info">
+        <div class="photo-map">
+          ${photo.mapUrl
+            ? `<a href="${escapeHtml(photo.mapUrl)}" target="_blank" rel="noopener">${escapeHtml(photo.mapUrl)}</a>`
+            : '<span style="color:#9ca3af">— ยังไม่มีลิงก์แผนที่ —</span>'}
+        </div>
+        ${photo.note ? `<div class="photo-note">📝 ${escapeHtml(photo.note)}</div>` : ''}
+        <div class="photo-actions">
+          <button data-edit="${photo.id}">แก้ไข</button>
+          <button data-del="${photo.id}" class="danger">ลบ</button>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+document.getElementById('photo-grid').addEventListener('click', async (e) => {
+  const editBtn = e.target.closest('[data-edit]');
+  const delBtn  = e.target.closest('[data-del]');
+  if(editBtn){
+    const photo = state.photos.find(p => p.id === editBtn.dataset.edit);
+    if(photo) openEditModal(photo);
+  }
+  if(delBtn){
+    const id = delBtn.dataset.del;
+    if(!confirm('ลบรูปนี้?')) return;
+    await removePhoto(id);
+  }
+});
+
+async function removePhoto(id){
+  await deletePhoto(id);
+  revokePhotoUrl(id);
+  state.photos = await getPhotos(state.currentOrderId);
+  // re-number
+  for(let i = 0; i < state.photos.length; i++){
+    if(state.photos[i].seq !== i + 1){
+      state.photos[i].seq = i + 1;
+      await updatePhoto(state.photos[i]);
+    }
+  }
+  renderPhotos();
+}
+
+/* ---------- add photos ---------- */
+document.getElementById('btn-camera').addEventListener('click', () => {
+  document.getElementById('file-camera').click();
+});
+document.getElementById('btn-gallery').addEventListener('click', () => {
+  document.getElementById('file-gallery').click();
+});
+
+function bindFileInput(id){
+  const input = document.getElementById(id);
+  input.addEventListener('change', async e => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if(files.length) await handleFiles(files);
+  });
+}
+bindFileInput('file-camera');
+bindFileInput('file-gallery');
+
+async function handleFiles(files){
+  const orderId = state.currentOrderId;
+  const camBtn = document.getElementById('btn-camera');
+  const galBtn = document.getElementById('btn-gallery');
+  camBtn.disabled = galBtn.disabled = true;
+  camBtn.textContent = '⏳ กำลังบันทึก...';
+
+  const added = [];
+  let seq = state.photos.length;
+
+  for(const file of files){
+    try{
+      const blob = await compressImage(file);
+      seq += 1;
+      const photo = await addPhoto(orderId, blob, seq);
+      state.photos.push(photo);
+      added.push(photo);
+      renderPhotos();
+    }catch(err){
+      console.error(err);
+    }
+  }
+
+  camBtn.disabled = galBtn.disabled = false;
+  camBtn.textContent = '📷 ถ่ายรูป';
+
+  // ดึงพิกัดมาเติมลิงก์ Google Maps ให้อัตโนมัติ
+  if(added.length){
+    getGeo().then(async pos => {
+      if(!pos) return;
+      const url = mapsUrlFromCoords(pos);
+      for(const p of added){
+        if(!p.mapUrl){
+          p.mapUrl = url;
+          await updatePhoto(p);
+        }
+      }
+      if(state.currentOrderId === orderId) renderPhotos();
+    });
+  }
+}
+
+/* ---------- edit modal ---------- */
+function openEditModal(photo){
+  state.editingId = photo.id;
+  document.getElementById('input-mapurl').value = photo.mapUrl || '';
+  document.getElementById('input-note').value = photo.note || '';
+  document.getElementById('modal').classList.remove('hidden');
+}
+function closeEditModal(){
+  state.editingId = null;
+  document.getElementById('modal').classList.add('hidden');
+}
+document.getElementById('btn-cancel-edit').addEventListener('click', closeEditModal);
+document.getElementById('modal').addEventListener('click', e => {
+  if(e.target.id === 'modal') closeEditModal();
+});
+
+document.getElementById('btn-save-edit').addEventListener('click', async () => {
+  const photo = state.photos.find(p => p.id === state.editingId);
+  if(!photo) return closeEditModal();
+  photo.mapUrl = document.getElementById('input-mapurl').value.trim();
+  photo.note   = document.getElementById('input-note').value.trim();
+  await updatePhoto(photo);
+  closeEditModal();
+  renderPhotos();
+});
+
+document.getElementById('btn-locate').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-locate');
+  btn.disabled = true;
+  btn.textContent = '⏳ กำลังค้นหาตำแหน่ง...';
+  const pos = await getGeo();
+  if(pos){
+    document.getElementById('input-mapurl').value = mapsUrlFromCoords(pos);
+  }else{
+    alert('ไม่สามารถระบุตำแหน่งได้\nกรุณาเปิดสิทธิ์การเข้าถึงตำแหน่ง หรือวางลิงก์เอง');
+  }
+  btn.disabled = false;
+  btn.textContent = '📍 ใช้ตำแหน่งปัจจุบัน';
+});
+
+/* ---------- navigation ---------- */
+document.getElementById('btn-back-order').addEventListener('click', () => {
+  location.hash = '#/';
+});
+document.getElementById('btn-preview').addEventListener('click', () => {
+  if(!state.currentOrderId) return;
+  location.hash = `#/print/${state.currentOrderId}`;
+});
+
+/* =========================================================
+   PRINT
+   ========================================================= */
+async function showPrint(orderId){
+  const order = await getOrder(orderId);
+  if(!order){ location.hash = '#/'; return; }
+
+  state.currentOrderId = orderId;
+  state.currentOrder = order;
+  state.photos = await getPhotos(orderId);
+
+  showScreen('screen-print');
+  renderPrint();
+}
+
+function renderPrint(){
+  const area = document.getElementById('print-area');
+  area.innerHTML = '';
+
+  const order  = state.currentOrder;
+  const photos = state.photos;
+
+  if(!photos.length){
+    area.innerHTML = '<div class="no-photos">ยังไม่มีรูปที่จะพิมพ์</div>';
+    return;
+  }
+
+  const PER_PAGE = 4;
+  const totalPages = Math.ceil(photos.length / PER_PAGE);
+
+  for(let p = 0; p < totalPages; p++){
+    const page = document.createElement('div');
+    page.className = 'page';
+
+    // header
+    const head = document.createElement('div');
+    head.className = 'page-head';
+    head.innerHTML = `
+      <span>${escapeHtml(order.name)}</span>
+      <span class="ph-right">หน้า ${p + 1} / ${totalPages}</span>
+    `;
+    page.appendChild(head);
+
+    // grid
+    const grid = document.createElement('div');
+    grid.className = 'page-grid';
+
+    const group = photos.slice(p * PER_PAGE, p * PER_PAGE + PER_PAGE);
+
+    for(let i = 0; i < PER_PAGE; i++){
+      const photo = group[i];
+      const item = document.createElement('div');
+      item.className = 'item';
+
+      if(photo){
+        item.innerHTML = `
+          <div class="item-head">
+            <span>ลำดับที่ ${photo.seq}</span>
+            <span class="item-date">${formatDate(photo.createdAt)}</span>
+          </div>
+          <div class="item-img">
+            <img src="${getPhotoUrl(photo)}" alt="">
+          </div>
+          <div class="item-map">
+            ${photo.mapUrl
+              ? `📍 <a href="${escapeHtml(photo.mapUrl)}">${escapeHtml(photo.mapUrl)}</a>`
+              : '📍 —'}
+          </div>
+          ${photo.note ? `<div class="item-note">📝 ${escapeHtml(photo.note)}</div>` : ''}
+        `;
+      }else{
+        item.classList.add('empty-item');
+      }
+      grid.appendChild(item);
+    }
+
+    page.appendChild(grid);
+    area.appendChild(page);
+  }
+}
+
+document.getElementById('btn-do-print').addEventListener('click', () => {
+  window.print();
+});
+document.getElementById('btn-back-print').addEventListener('click', () => {
+  location.hash = `#/order/${state.currentOrderId}`;
+});
+
+/* =========================================================
+   NEW ORDER
+   ========================================================= */
+document.getElementById('btn-new-order').addEventListener('click', async () => {
+  const name = prompt('ชื่องาน / ชื่อใบสั่งงาน');
+  if(!name || !name.trim()) return;
+  const order = await createOrder(name.trim());
+  location.hash = `#/order/${order.id}`;
+});
+
+/* =========================================================
+   INIT
+   ========================================================= */
+(async function init(){
+  try{
+    await openDB();
+  }catch(err){
+    document.body.innerHTML =
+      '<div style="padding:40px;text-align:center;font-family:sans-serif">' +
+      'ไม่สามารถเปิดฐานข้อมูลได้<br><small>' + err + '</small></div>';
+    return;
+  }
+  handleRoute();
+})();
+
+/* ป้องกันการซูมด้วยสองนิ้วบน iOS ตอนกดปุ่มเร็ว ๆ */
+document.addEventListener('gesturestart', e => e.preventDefault());
+</script>
+</body>
+</html>
+
+
